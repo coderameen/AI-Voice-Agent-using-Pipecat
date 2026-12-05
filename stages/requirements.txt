@@ -1,0 +1,3 @@
+pipecat
+pipecat-ai[webrtc]
+pipecat_ai_prebuilt
