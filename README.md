@@ -1,4 +1,4 @@
-# Lecture 3 - AI Voice Agent Workshop
+# Lecture 4 - AI Voice Agent Workshop
 
 A local voice agent for Coderameen guidance and booking sessions, built with [Pipecat](https://docs.pipecat.ai/overview/pipecat). This agent helps callers explore Coderameen courses, mentorship programs, and book free 20-minute guidance sessions through natural voice conversation.
 
