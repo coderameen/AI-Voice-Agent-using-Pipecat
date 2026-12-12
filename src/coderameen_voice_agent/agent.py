@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import os
 
+from loguru import logger
+
 from pipecat.frames.frames import TTSSpeakFrame
 from pipecat.processors.aggregators.llm_context import LLMContext
 from pipecat.processors.aggregators.llm_response_universal import LLMContextAggregatorPair
 from pipecat.runner.types import RunnerArguments
+from pipecat.transcriptions.language import Language
 from pipecat.services.openai.responses.llm import (
     OpenAIResponsesLLMService,
     OpenAIResponsesReasoningConfig,
@@ -27,6 +30,22 @@ from coderameen_voice_agent.pipeline import (
 from coderameen_voice_agent.tools import GUIDANCE_SYSTEM_PROMPT, GUIDANCE_TOOLS
 
 
+def make_tts():
+    """OpenAI TTS with its default English voice."""
+    return OpenAITTSService(api_key=os.environ["OPENAI_API_KEY"])
+
+
+def make_stt():
+    """OpenAI speech-to-text, English."""
+    return OpenAIRealtimeSTTService(
+        api_key=os.environ["OPENAI_API_KEY"],
+        settings=OpenAIRealtimeSTTService.Settings(
+            model=os.getenv("OPENAI_STT_MODEL", "gpt-4o-transcribe"),
+            language=Language.EN,
+        ),
+    )
+
+
 async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     require_env("OPENAI_API_KEY")
 
@@ -34,13 +53,8 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
     llm_model = os.getenv("OPENAI_LLM_MODEL", "gpt-5")
 
 
-    stt = OpenAIRealtimeSTTService(
-        api_key=os.environ["OPENAI_API_KEY"],
-        settings=OpenAIRealtimeSTTService.Settings(
-            # model=os.getenv("OPENAI_STT_MODEL", "gpt-4o-mini-transcribe"),
-            model=os.getenv("OPENAI_STT_MODEL", "gpt-4o-transcribe"),
-        ),
-    )
+    stt = make_stt()
+    logger.info("STT service in use: {}", type(stt).__name__)
     llm = OpenAIResponsesLLMService(
         api_key=os.environ["OPENAI_API_KEY"],
         settings=OpenAIResponsesLLMService.Settings(
@@ -49,18 +63,13 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
             reasoning=OpenAIResponsesReasoningConfig(effort="minimal"),
         ),
     )
-    tts = OpenAITTSService(
-        api_key=os.environ["OPENAI_API_KEY"],
-        settings=OpenAITTSService.Settings(
-            model=os.getenv("OPENAI_TTS_MODEL", "tts-1"),
-            voice=os.getenv("OPENAI_TTS_VOICE", "nova"),
-        ),
-    )
+    tts = make_tts()
+    logger.info("TTS service in use: {}", type(tts).__name__)
 
     @llm.event_handler("on_function_calls_started")
     async def on_function_calls_started(service, function_calls):
         await tts.queue_frame(
-            TTSSpeakFrame("One moment while I check that.", append_to_context=False)
+            TTSSpeakFrame("One moment, let me check.", append_to_context=False)
         )
 
     context = LLMContext(tools=GUIDANCE_TOOLS)

@@ -163,7 +163,7 @@ async def run_bot(transport: BaseTransport, runner_args: RunnerArguments):
         runner_args,
         [
             # transport.input() is the source processor for browser microphone Frames.
-            transport.input(),
+            transport.input(),#voice input
             # This stage stops at observation; it does not transcribe or answer yet.
             DebugFramePrinter("RAW INPUT"),
         ],
